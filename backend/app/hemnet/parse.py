@@ -358,6 +358,49 @@ class DetailData:
     sale: SaleData | None = None
 
 
+def _price_trend(payload: str) -> dict[str, Any] | None:
+    """Hemnet's "Prisutveckling": monthly average sold kr/m² for similar homes nearby."""
+    decoder = json.JSONDecoder()
+    key = '"priceTrend":'
+    idx = 0
+    while (i := payload.find(key, idx)) != -1:
+        idx = i + len(key)
+        try:
+            obj, _ = decoder.raw_decode(payload, idx)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(obj, dict) or "monthlyChange" not in obj:
+            continue
+        months = [
+            {
+                "month": p.get("month"),
+                "sqm_price": p.get("averageSquareMeterPrice"),
+                "sales": p.get("squareMeterCount"),
+                "avg_price": p.get("averagePrice"),
+            }
+            for p in obj.get("timePeriods") or []
+            if isinstance(p, dict) and p.get("month")
+        ]
+        changes = [
+            {
+                "months": c.get("numberOfMonths"),
+                "sqm_price_text": c.get("squareMeterPriceInSek"),
+                "change_text": c.get("pricePercentageChange"),
+            }
+            for c in obj.get("monthlyChange") or []
+            if isinstance(c, dict) and c.get("validTimePeriod") and c.get("numberOfMonths")
+        ]
+        if not any(m["sqm_price"] for m in months):
+            return None
+        return {
+            "location": obj.get("locationName"),
+            "sold_url": obj.get("soldListingsSearchUrl"),
+            "months": months,
+            "changes": changes,
+        }
+    return None
+
+
 def parse_detail(html: str, listing_id: str) -> DetailData:
     payload = extract_rsc(html)
     # New-construction units use "ProjectUnit" with the same fields as ordinary listings.
@@ -409,6 +452,7 @@ def parse_detail(html: str, listing_id: str) -> DetailData:
             or active.get("__typename") == "ProjectUnit",
             "upcoming": bool(active.get("isUpcoming")),
             "published_at": parse_ts(active.get("publishedAt")),
+            "price_trend": _price_trend(payload),
         }
         labels = [lb["identifier"] for lb in active.get("labels") or [] if lb.get("identifier")]
         if labels:

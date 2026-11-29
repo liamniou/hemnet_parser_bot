@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
-from app.db import get_db
+from app.db import get_db, session_scope
 from app.models import Listing, ListingRegion, Region, User, UserListing
 from app.schemas import (
     BoundaryQuery,
@@ -16,7 +16,7 @@ from app.schemas import (
     PriceChangeOut,
 )
 from app.services import boundaries as b
-from app.services import browse
+from app.services import browse, estimate
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
 
@@ -65,6 +65,17 @@ def boundaries(body: BoundaryQuery, _: User = Depends(current_user), db: Session
 def facets(region_ids: str = "", _: User = Depends(current_user), db: Session = Depends(get_db)):
     ids = [int(x) for x in region_ids.split(",") if x.strip().isdigit()]
     return browse.facets(db, ids)
+
+
+@router.get("/{listing_id}/estimate")
+def price_estimate(listing_id: str, _: User = Depends(current_user)):
+    # Sync endpoint (threadpool), so a slow Hemnet fetch doesn't block other requests.
+    estimate.ensure_trend(listing_id)
+    with session_scope() as db:
+        listing = db.get(Listing, listing_id)
+        if listing is None:
+            raise HTTPException(404, "Listing not found")
+        return estimate.estimate(db, listing)
 
 
 @router.get("/{listing_id}", response_model=ListingDetailOut)

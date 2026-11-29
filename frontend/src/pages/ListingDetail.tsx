@@ -6,6 +6,7 @@ import { api } from "../api";
 import { StatusBadge } from "../components/ListingCard";
 import { GradeChip, RoomsChip, TypeBadge, WaterBadge, distance } from "../components/Grading";
 import { pinIcon } from "../components/mapIcons";
+import { PriceEstimate } from "../components/PriceEstimate";
 import type { ListingDetail as Detail } from "../types";
 import { date, dateTime, kr, num, title } from "../format";
 
@@ -175,6 +176,18 @@ export default function ListingDetail() {
                 ))}
             </tbody>
           </table>
+
+          <h3>Price estimate</h3>
+          <PriceEstimate
+            listingId={l.id}
+            rooms={l.rooms}
+            livingArea={l.living_area}
+            ownSqmPrice={
+              l.status === "sold" && l.sold_price && l.living_area
+                ? l.sold_price / l.living_area
+                : l.sqm_price ?? (l.asking_price && l.living_area ? l.asking_price / l.living_area : null)
+            }
+          />
 
           {l.price_history.length > 0 && (
             <>
