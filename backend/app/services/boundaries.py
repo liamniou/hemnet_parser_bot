@@ -184,7 +184,7 @@ def _result(kind: str, key: str, name: str, geojson: dict | None, source: str | 
     return {"kind": kind, "key": key, "name": name, "geojson": geojson, "source": source, **extra}
 
 
-def _municipality(listing) -> str | None:
+def municipality_of(listing) -> str | None:
     if listing.municipality:
         return listing.municipality
     tail = (listing.location_description or "").rsplit(",", 1)[-1].strip()
@@ -206,7 +206,7 @@ def _place_rows(db: Session):
 
 def _context(listings) -> str | None:
     """The municipality most of the area's listings are in."""
-    counts = Counter(m for m in map(_municipality, listings) if m)
+    counts = Counter(m for m in map(municipality_of, listings) if m)
     return counts.most_common(1)[0][0] if counts else None
 
 

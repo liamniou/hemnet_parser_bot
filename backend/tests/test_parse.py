@@ -181,3 +181,29 @@ def test_parse_detail_project_unit():
     assert detail.kind == "active"
     assert detail.fields["water_distance"] == 250 and detail.fields["new_construction"] is True
     assert len(detail.image_urls) == 3
+
+
+def test_parse_detail_price_trend():
+    periods = [
+        {"month": "Sep 2026", "averageSquareMeterPrice": 40000, "squareMeterCount": 90},
+        {"month": "Oct 2026", "averageSquareMeterPrice": 41239, "squareMeterCount": 112},
+    ]
+    trend = {
+        "locationName": "Farsta",
+        "soldListingsSearchUrl": "https://www.hemnet.se/salda/bostader?location_ids%5B%5D=1",
+        "timePeriods": periods,
+        "monthlyChange": [
+            {"numberOfMonths": 6, "pricePercentageChange": "+1,3%", "validTimePeriod": True},
+            {"numberOfMonths": 36, "pricePercentageChange": "-9%", "validTimePeriod": False},
+        ],
+    }
+    # The page also carries a months-only copy of the trend, which must be skipped.
+    stub = {"priceTrend": {"locationName": "Farsta", "timePeriods": [{"month": "Oct 2026"}]}}
+    detail = parse.parse_detail(rsc_html(stub, _active(), {"priceTrend": trend}), "42")
+    t = detail.fields["price_trend"]
+    assert t["location"] == "Farsta" and t["sold_url"].startswith("https://www.hemnet.se/salda")
+    assert t["months"][-1] == {
+        "month": "Oct 2026", "sqm_price": 41239, "sales": 112, "avg_price": None
+    }  # fmt: skip
+    assert [c["months"] for c in t["changes"]] == [6]
+    assert "price_trend" not in parse.parse_detail(rsc_html(_active()), "42").fields

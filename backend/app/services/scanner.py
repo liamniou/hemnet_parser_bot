@@ -308,6 +308,8 @@ def _apply_detail(db: Session, listing: Listing, detail: parse.DetailData) -> li
             events.append("price_drop")
         for k, v in fields.items():
             setattr(listing, k, v)
+        if "price_trend" in fields:
+            listing.price_trend_at = now
         if detail.image_urls:
             listing.image_urls = detail.image_urls
         listing.detail_fetched_at = now

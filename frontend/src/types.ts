@@ -244,3 +244,29 @@ export interface Boundary {
   geojson: unknown | null;
   listing_count?: number;
 }
+
+export interface PriceEstimate {
+  forecast: {
+    low: number;
+    mid: number;
+    high: number;
+    change_low: number;
+    change_mid: number;
+    change_high: number;
+    sales: number;
+    scope: string;
+    rooms_matched: boolean;
+  } | null;
+  forecast_note: string | null;
+  area: {
+    location: string | null;
+    sold_url: string | null;
+    months: { month: string; sqm_price: number | null; sales: number | null }[];
+    changes: { months: number; change_text: string | null }[];
+    recent_sqm_price?: number;
+    recent_sales?: number;
+    recent_months?: number;
+    value?: number;
+    asking_vs_area?: number;
+  } | null;
+}

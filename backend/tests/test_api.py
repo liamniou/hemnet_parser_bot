@@ -314,3 +314,58 @@ def test_outline_prefetch_warms_cache_and_stops_on_failures(app_env, mail, monke
     app_env.location_polygons = app_env.locations = down
     assert boundaries.prefetch() == 0
     assert len(calls) == boundaries.PREFETCH_MAX_FAILURES
+
+
+def test_price_estimate_from_sold_archive_and_hemnet_trend(app_env, mail):
+    from app.hemnet.parse import DetailData, parse_card
+    from app.models import utcnow
+    from app.services.scanner import upsert_card
+
+    with session_scope() as db:
+        db.add(Region(id=1, location_id="18031", name="Stockholms kommun"))
+        db.flush()
+        for i in range(8):
+            card = parse_card(make_card(str(i), locationDescription="Södermalm, Stockholms kommun"))
+            upsert_card(db, card, 1, False, utcnow())
+        db.flush()
+        target = db.get(Listing, "0")
+        target.asking_price, target.rooms, target.living_area, target.sqm_price = (
+            3_000_000,
+            2,
+            60,
+            50_000,
+        )
+        # Six similar sales went 0..+10 % over asking; one bigger flat doesn't count, and
+        # the broader "Stockholm" area isn't used while Södermalm has enough sales.
+        for i in range(8):
+            db.get(Listing, str(i)).districts = ["Södermalm", "Stockholm"]
+        for i, pct in zip(range(1, 7), [0, 2, 4, 6, 8, 10], strict=True):
+            sold = db.get(Listing, str(i))
+            sold.status, sold.rooms, sold.asking_price = "sold", 2, 2_000_000
+            sold.sold_price = 2_000_000 * (100 + pct) // 100
+        big = db.get(Listing, "7")
+        big.status, big.rooms, big.asking_price, big.sold_price = "sold", 5, 1_000_000, 2_000_000
+    trend = {
+        "location": "Södermalm",
+        "sold_url": None,
+        "months": [{"month": m, "sqm_price": 45_000, "sales": 10} for m in ("A", "B", "C", "D")],
+        "changes": [],
+    }
+    app_env.details["0"] = lambda: DetailData("active", "0", {"price_trend": trend})
+    c = _client()
+    _login(c, mail, "a@x.se")
+    est = c.get("/api/listings/0/estimate").json()
+    f = est["forecast"]
+    assert f["sales"] == 6 and f["rooms_matched"] and f["scope"] == "Södermalm"
+    assert f["mid"] == 3_150_000 and f["low"] < f["mid"] < f["high"]
+    area = est["area"]
+    assert area["recent_sqm_price"] == 45_000 and area["recent_months"] == 3
+    assert area["value"] == 2_700_000 and area["asking_vs_area"] == 11.1
+    # The trend is stored, so the next view doesn't hit Hemnet again.
+    c.get("/api/listings/0/estimate")
+    assert [x for x in app_env.calls if x[0] == "detail"] == [("detail", "0")]
+    # No asking price: no forecast, but the area level still shows.
+    with session_scope() as db:
+        db.get(Listing, "0").asking_price = None
+    est = c.get("/api/listings/0/estimate").json()
+    assert est["forecast"] is None and est["forecast_note"] and est["area"]["value"]

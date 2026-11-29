@@ -488,3 +488,24 @@ legend { font-weight: 600; padding: 0 0.3rem; }
 .boundary-caption { margin: 4px 0 8px; }
 .map-legend b.line { width: 16px; height: 0; border-top: 2.5px solid #0f766e; }
 .map-legend b.line.dashed { border-top-style: dashed; }
+
+/* Price estimate */
+.estimate { display: flex; flex-direction: column; gap: 12px; }
+.est-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.est-label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.est-value { font-size: 20px; font-weight: 600; margin: 2px 0 4px; }
+.est-value .muted { font-size: 14px; font-weight: 400; }
+.estimate p.small { margin: 4px 0; }
+.est-changes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.est-changes .chip { cursor: default; }
+.est-changes .chip.up b { color: #15803d; }
+.est-changes .chip.down b { color: #b91c1c; }
+.trend-chart { width: 100%; height: auto; display: block; margin: 6px 0; }
+.trend-chart text { font-size: 11px; fill: var(--muted); }
+.trend-chart .grid { stroke: var(--border); }
+.trend-chart .line { fill: none; stroke: #2563eb; stroke-width: 2; }
+.trend-chart .fill { fill: rgba(37, 99, 235, .08); }
+.trend-chart .hit { fill: transparent; }
+.trend-chart .hit:hover { fill: #2563eb; fill-opacity: .25; }
+.trend-chart .own line { stroke: #ea580c; stroke-dasharray: 5 4; stroke-width: 1.5; }
+.trend-chart .own text { fill: #ea580c; }

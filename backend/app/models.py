@@ -126,6 +126,8 @@ class Listing(Base):
     has_elevator: Mapped[bool | None] = mapped_column(Boolean)
     energy_class: Mapped[str | None] = mapped_column(String(8))
     water_distance: Mapped[int | None] = mapped_column(Integer)  # metres to nearest lake/sea
+    price_trend: Mapped[dict | None] = mapped_column(JSON)
+    price_trend_at: Mapped[datetime | None] = mapped_column(DateTime)
     coastline_distance: Mapped[int | None] = mapped_column(Integer)  # metres to the sea
     brf_name: Mapped[str | None] = mapped_column(String(255))
     broker_name: Mapped[str | None] = mapped_column(String(255))
