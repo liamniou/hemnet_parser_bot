@@ -81,6 +81,7 @@ def to_card(listing: Listing, state: UserListing | None, dropped: bool) -> Listi
     card.price_dropped = dropped
     if state:
         card.favorite, card.hidden = state.favorite, state.hidden
+        card.saved_at = state.favorited_at if state.favorite else None
         card.subscribed = bool(state.subscribed)
     return card
 
@@ -126,7 +127,15 @@ def query_listings(db: Session, user_id: int, q: ListingQuery) -> tuple[list[Lis
         return [], 0
     listings, states = found
 
-    listings.sort(key=_SORTS.get(q.sort, _SORTS["newest"]))
+    if q.sort == "saved_recent":
+
+        def saved_key(x: Listing) -> float:
+            st = states.get(x.id)
+            return -st.favorited_at.timestamp() if st and st.favorite and st.favorited_at else 0
+
+        listings.sort(key=saved_key)
+    else:
+        listings.sort(key=_SORTS.get(q.sort, _SORTS["newest"]))
     total = len(listings)
     start = (q.page - 1) * q.page_size
     page = listings[start : start + q.page_size]

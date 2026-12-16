@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.db import get_db, session_scope
-from app.models import Listing, ListingRegion, Region, User, UserListing
+from app.models import Listing, ListingRegion, Region, User, UserListing, utcnow
 from app.schemas import (
     BoundaryQuery,
     ImageOut,
@@ -119,6 +119,8 @@ def set_state(
     if state is None:
         state = UserListing(user_id=user.id, listing_id=listing_id)
         db.add(state)
+    if body.favorite is not None and body.favorite != bool(state.favorite):
+        state.favorited_at = utcnow() if body.favorite else None
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(state, k, v)
     db.commit()

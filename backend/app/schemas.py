@@ -70,9 +70,8 @@ class ListingQuery(CriteriaIn):
     show_hidden: bool = False  # include hidden listings among the others
     hidden_only: bool = False  # only the listings this user has hidden
     text: str | None = None
-    sort: str = (
-        "newest"  # newest | price_asc | price_desc | sqm_price_asc | area_desc | sold_recent
-    )
+    # newest | price_asc | price_desc | sqm_price_asc | area_desc | sold_recent | saved_recent
+    sort: str = "newest"
     page: int = Field(1, ge=1)
     page_size: int = Field(24, ge=1, le=100)
 
@@ -120,6 +119,7 @@ class ListingCardOut(ORM):
     photos: list[str] = []
     price_dropped: bool = False
     favorite: bool = False
+    saved_at: datetime | None = None
     subscribed: bool = False
     hidden: bool = False
 

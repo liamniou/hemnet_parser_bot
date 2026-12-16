@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { Bell, Building2, Home, LogOut, Search, Settings as Cog, Shield } from "lucide-react";
+import { Bell, Building2, Heart, Home, LogOut, Search, Settings as Cog, Shield } from "lucide-react";
 import { api, setUnauthorizedHandler } from "./api";
 import type { AppConfig, User } from "./types";
 import Login from "./pages/Login";
 import Listings from "./pages/Listings";
 import ListingDetail from "./pages/ListingDetail";
+import Saved from "./pages/Saved";
 import Searches from "./pages/Searches";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
@@ -64,6 +65,9 @@ export default function App() {
             <NavLink to="/" end>
               <Building2 size={16} /> <span>Listings</span>
             </NavLink>
+            <NavLink to="/saved">
+              <Heart size={16} /> <span>Saved</span>
+            </NavLink>
             <NavLink to="/searches">
               <Search size={16} /> <span>My searches</span>
             </NavLink>
@@ -90,6 +94,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Listings />} />
             <Route path="/listings/:id" element={<ListingDetail />} />
+            <Route path="/saved" element={<Saved />} />
             <Route path="/searches" element={<Searches />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/settings" element={<Settings />} />

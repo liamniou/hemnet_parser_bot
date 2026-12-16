@@ -101,6 +101,7 @@ export interface ListingCard {
   photos: string[];
   price_dropped: boolean;
   favorite: boolean;
+  saved_at: string | null;
   subscribed: boolean;
   hidden: boolean;
 }

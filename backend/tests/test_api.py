@@ -143,6 +143,68 @@ def test_searches_listings_and_ownership(app_env, mail):
     assert {"name": "Södermalm", "count": 2} in facets["districts"]
 
 
+def test_saved_listings_across_statuses_newest_save_first(app_env, mail):
+    with session_scope() as db:
+        db.add_all([Listing(id="1", slug="1"), Listing(id="2", slug="2", status="sold")])
+    alice = _client()
+    _login(alice, mail, "alice@x.se")
+    saved = {"favorites_only": True, "status": "all", "show_hidden": True, "sort": "saved_recent"}
+
+    for lid in ("1", "2"):
+        assert alice.put(f"/api/listings/{lid}/state", json={"favorite": True}).status_code == 200
+    # A saved listing stays in Saved after it sells or gets hidden.
+    alice.put("/api/listings/2/state", json={"hidden": True})
+    items = alice.post("/api/listings/query", json=saved).json()["items"]
+    assert [x["id"] for x in items] == ["2", "1"]
+    assert all(x["saved_at"] for x in items)
+
+    # Other state changes keep the save time; re-saving moves it to the top.
+    alice.put("/api/listings/1/state", json={"note": "nice"})
+    alice.put("/api/listings/1/state", json={"favorite": True})
+    assert [x["id"] for x in alice.post("/api/listings/query", json=saved).json()["items"]] == [
+        "2",
+        "1",
+    ]
+    alice.put("/api/listings/1/state", json={"favorite": False})
+    alice.put("/api/listings/1/state", json={"favorite": True})
+    assert [x["id"] for x in alice.post("/api/listings/query", json=saved).json()["items"]] == [
+        "1",
+        "2",
+    ]
+
+    alice.put("/api/listings/2/state", json={"favorite": False})
+    assert alice.get("/api/listings/2").json()["saved_at"] is None
+    assert [x["id"] for x in alice.post("/api/listings/query", json=saved).json()["items"]] == ["1"]
+
+
+def test_existing_favorites_get_save_time_on_upgrade(app_env, tmp_path):
+    from sqlalchemy import text
+
+    from app.db import get_engine, init_engine
+    from app.models import UserListing
+
+    with session_scope() as db:
+        db.add_all(
+            [User(id=1, email="a@x.se"), Listing(id="1", slug="1"), Listing(id="2", slug="2")]
+        )
+        db.flush()
+        db.add_all(
+            [
+                UserListing(user_id=1, listing_id="1", favorite=True),
+                UserListing(user_id=1, listing_id="2", hidden=True),
+            ]
+        )
+    with get_engine().begin() as conn:
+        conn.execute(text("ALTER TABLE user_listings DROP COLUMN favorited_at"))
+    get_engine().dispose()
+
+    init_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    with session_scope() as db:
+        fav, other = db.get(UserListing, (1, "1")), db.get(UserListing, (1, "2"))
+        assert fav.favorited_at == fav.updated_at
+        assert other.favorited_at is None
+
+
 def test_delete_region_purge_keeps_shared_listings(app_env, mail):
     c = _client()
     _login(c, mail, "admin@x.se")

@@ -9,7 +9,7 @@ import {
 } from "react-leaflet";
 import { Link } from "react-router-dom";
 import L from "leaflet";
-import type { Boundary, MapPoint } from "../types";
+import type { Boundary, ListingCard, MapPoint } from "../types";
 import { BoundaryLayers, boundsOf } from "./Boundaries";
 import { mkr, num } from "../format";
 import {
@@ -21,6 +21,23 @@ import {
 } from "./Grading";
 
 const HIGHLIGHT = "#f97316";
+
+/** Map dots for the cards on the current page (sold ones show their final price). */
+export const cardPoints = (items: ListingCard[]): MapPoint[] =>
+  items
+    .filter((l) => l.lat != null && l.lon != null)
+    .map((l) => ({
+      id: l.id,
+      lat: l.lat!,
+      lon: l.lon!,
+      status: l.status,
+      asking_price: l.status === "sold" && l.sold_price ? l.sold_price : l.asking_price,
+      street_address: l.street_address,
+      rooms: l.rooms,
+      living_area: l.living_area,
+      housing_form: l.housing_form,
+      housing_form_name: l.housing_form_name,
+    }));
 
 // Frame the central 98% of points so a few mis-geocoded listings (e.g. coordinates in another
 // county) don't zoom the map out to all of Sweden. Outliers are still drawn.
