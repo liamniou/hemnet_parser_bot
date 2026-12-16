@@ -20,9 +20,10 @@ interface Props {
   onSubscribe?: (l: Card) => void;
   onHover?: (id: string | null) => void;
   highlighted?: boolean;
+  showSavedAt?: boolean;
 }
 
-export default function ListingCardView({ l, onFavorite, onHide, onSubscribe, onHover, highlighted }: Props) {
+export default function ListingCardView({ l, onFavorite, onHide, onSubscribe, onHover, highlighted, showSavedAt }: Props) {
   return (
     <Link
       to={`/listings/${l.id}`}
@@ -122,6 +123,7 @@ export default function ListingCardView({ l, onFavorite, onHide, onSubscribe, on
           )}
         </div>
         <div className="meta muted small">
+          {showSavedAt && l.saved_at && <>Saved {date(l.saved_at)} · </>}
           Published {date(l.published_at ?? l.first_seen_at)}
           {l.status === "sold" && l.sold_at && <> · sold {date(l.sold_at)}</>}
         </div>

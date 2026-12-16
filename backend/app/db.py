@@ -41,6 +41,12 @@ def init_engine(url: str) -> Engine:
                     "WHERE status = 'active'"
                 )
             )
+    if "user_listings.favorited_at" in added:
+        # Best guess for listings saved before the save time was recorded.
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE user_listings SET favorited_at = updated_at WHERE favorite = 1")
+            )
     return engine
 
 

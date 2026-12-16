@@ -231,6 +231,7 @@ class UserListing(Base):
         ForeignKey("listings.id", ondelete="CASCADE"), primary_key=True
     )
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    favorited_at: Mapped[datetime | None] = mapped_column(DateTime)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     # Email me about price drops / sale of this listing, regardless of saved searches.
     subscribed: Mapped[bool | None] = mapped_column(Boolean, default=False)

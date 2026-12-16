@@ -4,7 +4,7 @@ import { BookmarkPlus, Columns2, Grid3x3, Map as MapIcon, SlidersHorizontal, X }
 import { api } from "../api";
 import CriteriaForm from "../components/CriteriaForm";
 import ListingCardView from "../components/ListingCard";
-import ListingsMap from "../components/ListingsMap";
+import ListingsMap, { cardPoints } from "../components/ListingsMap";
 import { useBoundaries } from "../components/Boundaries";
 import type { ListingCard, ListingPage, ListingQuery, MapPoint, Region, SavedSearch } from "../types";
 import { emptyCriteria } from "../types";
@@ -88,24 +88,7 @@ export default function Listings() {
       .catch((e) => setError(String(e)));
   }, [pointsKey, view]);
 
-  const pagePoints = useMemo<MapPoint[]>(
-    () =>
-      (page?.items ?? [])
-        .filter((l) => l.lat != null && l.lon != null)
-        .map((l) => ({
-          id: l.id,
-          lat: l.lat!,
-          lon: l.lon!,
-          status: l.status,
-          asking_price: l.status === "sold" && l.sold_price ? l.sold_price : l.asking_price,
-          street_address: l.street_address,
-          rooms: l.rooms,
-          living_area: l.living_area,
-          housing_form: l.housing_form,
-          housing_form_name: l.housing_form_name,
-        })),
-    [page],
-  );
+  const pagePoints = useMemo<MapPoint[]>(() => cardPoints(page?.items ?? []), [page]);
   // Borders of the areas being filtered on (from the saved search, if one is selected).
   const active = searches.find((s) => s.id === query.search_id) ?? query;
   const borders = useBoundaries(view === "grid" ? [] : active.districts, view === "grid" ? [] : active.region_ids);

@@ -17,7 +17,8 @@ are email-based.)
   - 🏠 when a new listing matches,
   - 📉 when a listing they were notified about (or saved) drops in price,
   - 🔨 when it sells, with the final price.
-- Browse/filter the archive as a grid or a map, save/hide listings, keep private notes.
+- Browse/filter the archive as a grid or a map, save/hide listings, keep private notes. Saved listings have
+  their own **Saved** page, which keeps them after they sell or are removed from Hemnet.
 
 ## How it works
 
